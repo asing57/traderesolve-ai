@@ -1,4 +1,4 @@
-"""Application settings, read from environment variables or backend/.env.
+﻿"""Application settings, read from environment variables or backend/.env.
 
 No secrets are hard-coded. See backend/.env.example for the full list.
 """
@@ -12,7 +12,7 @@ REPO_DIR = BACKEND_DIR.parent
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="TR_", env_file=BACKEND_DIR / ".env", env_file_encoding="utf-8", extra="ignore")
 
     app_env: str = "local"
     api_host: str = "127.0.0.1"
