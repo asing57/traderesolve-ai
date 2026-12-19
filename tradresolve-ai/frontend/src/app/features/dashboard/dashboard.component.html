@@ -1,0 +1,188 @@
+<header class="page-head">
+  <div>
+    <h1>Settlement position</h1>
+    <p>Today’s trades against the end-of-day cut-off. Figures update as you filter.</p>
+  </div>
+
+  <div class="filters" role="group" aria-label="Dashboard filters">
+    <mat-button-toggle-group [value]="assetFilter()" (change)="assetFilter.set($event.value)" aria-label="Asset class" hideSingleSelectionIndicator>
+      <mat-button-toggle value="All">All assets</mat-button-toggle>
+      <mat-button-toggle value="Equity">Equity</mat-button-toggle>
+      <mat-button-toggle value="Fixed income">Fixed income</mat-button-toggle>
+    </mat-button-toggle-group>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="select">
+      <mat-label>Market</mat-label>
+      <mat-select multiple [value]="marketFilter()" (selectionChange)="marketFilter.set($event.value)">
+        @for (m of markets(); track m) { <mat-option [value]="m">{{ m }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="select wide">
+      <mat-label>Counterparty</mat-label>
+      <mat-select multiple [value]="counterpartyFilter()" (selectionChange)="counterpartyFilter.set($event.value)">
+        @for (c of counterparties(); track c) { <mat-option [value]="c">{{ c }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+
+    @if (isFiltered()) {
+      <button mat-button type="button" (click)="resetFilters()">Clear filters</button>
+    }
+  </div>
+</header>
+
+<!-- ============ Cut-off rail: the signature element ============ -->
+<section class="panel cutoff" [class]="urgency()" aria-labelledby="cutoff-title">
+  <div class="clockface">
+    <h2 id="cutoff-title" class="sr-only">End-of-day settlement cut-off</h2>
+    <div class="countdown" role="timer" aria-live="off">{{ countdown() }}</div>
+    <p class="countdown-label">
+      @if (urgency() === 'passed') { End-of-day cut-off has passed }
+      @else { until end-of-day cut-off at {{ deskCutoffClock }} }
+    </p>
+    <p class="at-risk">
+      <strong>{{ open().length }}</strong> open exceptions holding
+      <strong>{{ kpi().openExposure | compactUsd }}</strong> of settlement value
+    </p>
+  </div>
+
+  <div class="rail" aria-label="Market cut-offs over the next four hours">
+    <div class="rail-track">
+      <div class="rail-elapsed" [style.width.%]="nowPct()"></div>
+      <div class="rail-desk" [style.left.%]="deskCutoffPct"><span>Desk cut-off</span></div>
+      <div class="rail-now" [style.left.%]="nowPct()" aria-hidden="true"></div>
+
+      @for (m of railMarkets(); track m.market) {
+        <div class="market" [style.left.%]="m.pct" [class.closed]="m.closed"
+             [matTooltip]="m.market + ' cut-off ' + m.time + ' · ' + m.pips.length + ' open, ' + (m.exposure | compactUsd)">
+          <div class="pips" aria-hidden="true">
+            @for (p of m.pips; track $index) { <i [class]="p"></i> }
+          </div>
+          <span class="stem"></span>
+          <span class="market-name">{{ m.market }}</span>
+          <span class="market-meta">{{ m.time }}@if (m.pips.length) {, {{ m.exposure | compactUsd }}}</span>
+        </div>
+      }
+    </div>
+    <div class="rail-ticks" aria-hidden="true">
+      @for (t of railTicks; track t.pct) { <span [style.left.%]="t.pct">{{ t.label }}</span> }
+    </div>
+  </div>
+</section>
+
+<!-- ============ Ledger: headline numbers in one strip ============ -->
+<section class="panel ledger" aria-label="Key figures">
+  <div class="figure">
+    <span class="label">Trades processed</span>
+    <span class="value">{{ kpi().total }}</span>
+    <span class="sub">Settling today</span>
+  </div>
+  <div class="figure">
+    <span class="label">Settled</span>
+    <span class="value ok">{{ kpi().settled }}</span>
+    <span class="sub">{{ kpi().settledPct }}% of trades, target 95%</span>
+  </div>
+  <div class="figure">
+    <span class="label">Unmatched</span>
+    <span class="value">{{ kpi().unmatched }}</span>
+    <span class="sub">{{ kpi().pending }} more awaiting instructions</span>
+  </div>
+  <div class="figure">
+    <span class="label">Failed</span>
+    <span class="value crit">{{ kpi().failed }}</span>
+    <span class="sub">{{ kpi().failedValue | compactUsd }} not delivered</span>
+  </div>
+  <div class="figure">
+    <span class="label">Critical exceptions</span>
+    <span class="value crit">{{ kpi().critical }}</span>
+    <span class="sub">plus {{ kpi().high }} high severity</span>
+  </div>
+  <div class="figure emphasis">
+    <span class="label">High-risk exposure</span>
+    <span class="value">{{ kpi().highRiskExposure | compactUsd }}</span>
+    <span class="sub">Critical and high exceptions</span>
+  </div>
+</section>
+
+<!-- ============ Charts ============ -->
+<div class="grid">
+  <section class="panel span-2">
+    <div class="panel-head">
+      <h2>Exceptions by type, last ten business days</h2>
+      <p>Prior days unfiltered</p>
+    </div>
+    <app-echart [options]="trendChart()" height="290px" label="Stacked bar chart of exceptions by type per day" />
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>Status mix</h2></div>
+    <app-echart [options]="statusChart()" height="290px" label="Donut chart of trade settlement status" />
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Settlement rate</h2>
+      <p>Today is intraday</p>
+    </div>
+    <app-echart [options]="performanceChart()" height="260px" label="Line chart of daily settlement rate against a 95 percent target" />
+  </section>
+
+  <section class="panel span-2">
+    <div class="panel-head">
+      <h2>Open exposure by counterparty</h2>
+      <p>USD equivalent, by severity</p>
+    </div>
+    <app-echart [options]="counterpartyChart()" height="260px" label="Bar chart of open exception value per counterparty" />
+  </section>
+
+  <!-- ============ Priority queue ============ -->
+  <section class="panel span-3 queue">
+    <div class="panel-head">
+      <h2>Work these first</h2>
+      <p>Ranked by severity, then time to cut-off</p>
+    </div>
+
+    @if (priorityQueue().length) {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Trade</th>
+              <th scope="col">Security</th>
+              <th scope="col">Exception</th>
+              <th scope="col">Evidence</th>
+              <th scope="col">Counterparty</th>
+              <th scope="col" class="num">Value (USD)</th>
+              <th scope="col" class="num">Cut-off in</th>
+              <th scope="col">Severity</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (t of priorityQueue(); track t.tradeId) {
+              <tr>
+                <td class="code">{{ t.tradeId }}</td>
+                <td>
+                  <span class="sec">{{ t.security }}</span>
+                  <span class="muted">{{ t.market }}, {{ t.side }}</span>
+                </td>
+                <td>{{ t.exceptionType }}</td>
+                <td class="evidence">
+                  @if (t.evidence) {
+                    <span class="muted">{{ t.evidence.field }}:</span> {{ t.evidence.ours }}
+                    <span class="vs">vs</span> {{ t.evidence.theirs }}
+                  }
+                </td>
+                <td>{{ t.counterparty }}</td>
+                <td class="num">{{ t.notionalUsd | compactUsd }}</td>
+                <td class="num" [class.late]="t.secondsLeft <= 3600">{{ countdownShort(t.secondsLeft) }}</td>
+                <td><app-severity-badge [severity]="t.severity!" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="empty">No open exceptions match these filters. Clear the filters to see the full queue.</p>
+    }
+  </section>
+</div>
