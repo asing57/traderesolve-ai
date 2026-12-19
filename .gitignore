@@ -1,0 +1,32 @@
+# ---- Secrets and local configuration (never commit) ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ---- Node / Angular ----
+node_modules/
+frontend/dist/
+frontend/.angular/
+npm-debug.log*
+
+# ---- Python / FastAPI (Phase 6) ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# ---- Local database files ----
+*.db
+*.sqlite
+*.sqlite3
+
+# ---- Editors / OS / tools ----
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db

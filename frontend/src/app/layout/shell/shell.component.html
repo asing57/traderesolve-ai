@@ -1,0 +1,56 @@
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="frame">
+  <aside class="sidebar" aria-label="Main navigation">
+    <a class="brand" routerLink="/dashboard">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="7" fill="#13284a" />
+        <path d="M7 21h6l3-10 3 10h6" fill="none" stroke="#4c9aff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="16" cy="11" r="2.2" fill="#e4ecf7" />
+      </svg>
+      <span class="brand-text">
+        <strong>TradeResolve</strong>
+        <small>Settlement operations</small>
+      </span>
+    </a>
+
+    <nav>
+      @for (item of nav; track item.path) {
+        <a [routerLink]="item.path" routerLinkActive="active" class="nav-item"
+          >
+          <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
+          <span class="nav-label">{{ item.label }}</span>
+          @if (!item.ready) { <span class="planned" title="Planned in a later phase">planned</span> }
+        </a>
+      }
+    </nav>
+
+    <div class="sidebar-foot">
+      <p><span class="material-symbols-outlined" aria-hidden="true">science</span> Local prototype</p>
+      <p class="fine">Fictional data only. Not connected to any bank or corporate system.</p>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="desk">
+        <span class="desk-name">Global settlements desk</span>
+        <span class="desk-date">Scenario date {{ scenarioDate }}</span>
+      </div>
+
+      <div class="notice" role="note">
+        <span class="material-symbols-outlined" aria-hidden="true">info</span>
+        Synthetic data. AI findings are simulated.
+      </div>
+
+      <div class="clock" aria-live="off">
+        <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+        <span class="code">{{ clockText() }}</span>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>
