@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, effect, inject, input, output, sign
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { ApiService, errorMessage } from '../../core/services/api.service';
 import { TradeDetail } from '../../core/models/investigation.model';
 import { CompactUsdPipe } from '../../shared/pipes/compact-usd.pipe';
@@ -14,7 +15,7 @@ import {
 @Component({
   selector: 'app-trade-detail',
   imports: [
-    DatePipe, DecimalPipe, RouterLink, MatButtonModule, CompactUsdPipe, SeverityBadgeComponent,
+    DatePipe, DecimalPipe, RouterLink, MatButtonModule, MatTooltipModule, CompactUsdPipe, SeverityBadgeComponent,
     PriorityChipComponent, SimulatedTagComponent, StateComponent, StatusPillComponent,
   ],
   templateUrl: './trade-detail.component.html',

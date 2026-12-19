@@ -9,6 +9,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -27,7 +28,7 @@ import { TradeDetailComponent } from './trade-detail.component';
   selector: 'app-exceptions',
   imports: [
     MatTableModule, MatSortModule, MatPaginatorModule, MatFormFieldModule, MatInputModule, MatSelectModule,
-    MatButtonModule, MatSlideToggleModule, MatProgressBarModule, CompactUsdPipe, SeverityBadgeComponent,
+    MatButtonModule, MatTooltipModule, MatSlideToggleModule, MatProgressBarModule, CompactUsdPipe, SeverityBadgeComponent,
     StatusPillComponent, StateComponent, TradeDetailComponent,
   ],
   templateUrl: './exceptions.component.html',

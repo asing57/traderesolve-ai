@@ -5,7 +5,8 @@
   </div>
   <div class="actions">
     <app-simulated-tag text="Simulated agents, deterministic outputs" />
-    <button mat-flat-button type="button" (click)="run()" [disabled]="running() || !data.openExceptions().length">
+    <button mat-flat-button type="button" (click)="run()" [disabled]="running() || !data.openExceptions().length"
+      matTooltip="Run all five simulated agents on every open exception. Nothing is sent to a real system.">
       <span class="material-symbols-outlined" aria-hidden="true">{{ running() ? 'hourglass_top' : 'play_arrow' }}</span>
       {{ running() ? 'Investigating…' : investigation() ? 'Run investigation again' : 'Run investigation' }}
     </button>
@@ -83,7 +84,8 @@
       </div>
 
       @if (phase === 'done' && r) {
-        <button mat-button type="button" class="expand" (click)="toggle(a.key)" [attr.aria-expanded]="expanded() === a.key">
+        <button mat-button type="button" class="expand" (click)="toggle(a.key)" [attr.aria-expanded]="expanded() === a.key"
+          [matTooltip]="expanded() === a.key ? 'Hide the output' : 'Show what this agent produced'">
           <span class="material-symbols-outlined" aria-hidden="true">{{ expanded() === a.key ? 'expand_less' : 'expand_more' }}</span>
           {{ expanded() === a.key ? 'Hide output' : 'View output' }}
         </button>
@@ -122,7 +124,7 @@
                 <ul class="list">@for (act of r.output['recommended_actions']; track act) { <li>{{ act }}</li> }</ul>
               }
             }
-            <button mat-button type="button" (click)="showRaw.set(!showRaw())">{{ showRaw() ? 'Hide' : 'Show' }} raw output</button>
+            <button mat-button type="button" (click)="showRaw.set(!showRaw())" matTooltip="The exact data the agent returned">{{ showRaw() ? 'Hide' : 'Show' }} raw output</button>
             @if (showRaw()) { <pre>{{ r.output | json }}</pre> }
           </div>
         }
@@ -139,9 +141,9 @@
       <p>{{ investigation()!.executive_output.headline }}. Every recommendation now waits for a person to approve or reject it.</p>
     </div>
     <div class="actions">
-      <a mat-flat-button routerLink="/resolution">Review recommendations</a>
-      <a mat-stroked-button routerLink="/investigation">Open findings</a>
-      <a mat-stroked-button routerLink="/reports">View report</a>
+      <a mat-flat-button routerLink="/resolution" matTooltip="Approve or reject the recommended actions">Review recommendations</a>
+      <a mat-stroked-button routerLink="/investigation" matTooltip="Root cause and risk for each exception">Open findings</a>
+      <a mat-stroked-button routerLink="/reports" matTooltip="Management summary of this investigation">View report</a>
     </div>
   </section>
 }

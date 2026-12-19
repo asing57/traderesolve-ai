@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { DatePipe, DecimalPipe, JsonPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
@@ -26,7 +27,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 @Component({
   selector: 'app-workflow',
-  imports: [DatePipe, DecimalPipe, JsonPipe, RouterLink, MatButtonModule, MatProgressBarModule, SimulatedTagComponent, StateComponent],
+  imports: [DatePipe, DecimalPipe, JsonPipe, RouterLink, MatButtonModule, MatTooltipModule, MatProgressBarModule, SimulatedTagComponent, StateComponent],
   templateUrl: './workflow.component.html',
   styleUrl: './workflow.component.scss',
   host: { class: 'page' },

@@ -1,51 +1,78 @@
 <a class="skip" href="#main">Skip to content</a>
 
-<div class="frame">
+<div class="frame" [class.nav-collapsed]="collapsed()">
   <aside class="sidebar" aria-label="Main navigation">
-    <a class="brand" routerLink="/dashboard">
-      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="7" fill="#13284a" />
-        <path d="M7 21h6l3-10 3 10h6" fill="none" stroke="#4c9aff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-        <circle cx="16" cy="11" r="2.2" fill="#e4ecf7" />
-      </svg>
-      <span class="brand-text">
-        <strong>TradeResolve</strong>
-        <small>Settlement operations</small>
-      </span>
-    </a>
+    <div class="sidebar-head">
+      <a class="brand" routerLink="/dashboard" matTooltip="TradeResolve AI: go to the executive dashboard" matTooltipPosition="right">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="7" fill="#13284a" />
+          <path d="M7 21h6l3-10 3 10h6" fill="none" stroke="#4c9aff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="16" cy="11" r="2.2" fill="#e4ecf7" />
+        </svg>
+        <span class="brand-text">
+          <strong>TradeResolve</strong>
+          <small>Settlement operations</small>
+        </span>
+      </a>
+      <button type="button" class="nav-toggle" (click)="toggleNav()"
+        [attr.aria-expanded]="!collapsed()" aria-controls="main-nav"
+        [attr.aria-label]="collapsed() ? 'Expand navigation' : 'Collapse navigation'"
+        [matTooltip]="collapsed() ? 'Expand navigation' : 'Collapse navigation'" matTooltipPosition="right">
+        <span class="material-symbols-outlined" aria-hidden="true">{{ collapsed() ? 'left_panel_open' : 'left_panel_close' }}</span>
+      </button>
+    </div>
 
-    <nav>
+    <nav id="main-nav">
       @for (item of nav; track item.path) {
         <a [routerLink]="item.path" routerLinkActive="active" class="nav-item"
-          >
+          [matTooltip]="collapsed() ? item.label + ': ' + item.hint : item.hint" matTooltipPosition="right" matTooltipShowDelay="300">
           <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
           <span class="nav-label">{{ item.label }}</span>
         </a>
       }
     </nav>
 
-    <div class="sidebar-foot">
-      <p><span class="material-symbols-outlined" aria-hidden="true">science</span> Local prototype</p>
+    <div class="sidebar-foot" matTooltip="Runs on this computer with fictional data only" matTooltipPosition="right">
+      <p><span class="material-symbols-outlined" aria-hidden="true">science</span> <span class="foot-text">Local prototype</span></p>
       <p class="fine">Fictional data only. Not connected to any bank or corporate system.</p>
     </div>
   </aside>
 
   <div class="workspace">
     <header class="topbar">
-      <div class="desk">
-        <span class="desk-name">Global settlements desk</span>
-        <span class="desk-date">Scenario date {{ scenarioDate() }}</span>
-      </div>
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <ol>
+          @for (c of crumbs(); track $index; let last = $last) {
+            <li>
+              @if (c.link) {
+                <a [routerLink]="c.link" [matTooltip]="'Go to ' + c.label">
+                  @if ($first) { <span class="material-symbols-outlined crumb-home" aria-hidden="true">home</span> }
+                  <span class="crumb-text">{{ c.label }}</span>
+                </a>
+              } @else {
+                <span aria-current="page">
+                  @if ($first) { <span class="material-symbols-outlined crumb-home" aria-hidden="true">home</span> }
+                  {{ c.label }}
+                </span>
+              }
+              @if (!last) { <span class="material-symbols-outlined sep" aria-hidden="true">chevron_right</span> }
+            </li>
+          }
+        </ol>
+      </nav>
+      <span class="desk-date" matTooltip="All trades in this prototype use this fictional business date">Scenario date {{ scenarioDate() }}</span>
 
-      <div class="notice" role="note">
+      <div class="notice" role="note" matTooltip="All trades are fictional and every AI finding comes from deterministic mock agents">
         <span class="material-symbols-outlined" aria-hidden="true">info</span>
-        Synthetic data. AI findings are simulated.
+        <span class="notice-text">Synthetic data. AI findings are simulated.</span>
       </div>
 
       @if (data.error() && !data.loaded()) {
-        <div class="offline" role="status"><span class="material-symbols-outlined" aria-hidden="true">cloud_off</span> Backend offline</div>
+        <div class="offline" role="status" matTooltip="The app cannot reach the API on port 8000. Start the backend and refresh.">
+          <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span> Backend offline
+        </div>
       }
-      <div class="clock" aria-live="off">
+      <div class="clock" aria-live="off" matTooltip="Local time">
         <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
         <span class="code">{{ clockText() }}</span>
       </div>

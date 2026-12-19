@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatTabsModule } from '@angular/material/tabs';
 import { switchMap, of } from 'rxjs';
 
@@ -18,7 +19,7 @@ import {
 @Component({
   selector: 'app-investigation',
   imports: [
-    DatePipe, RouterLink, MatButtonModule, MatTabsModule, CompactUsdPipe, SeverityBadgeComponent,
+    DatePipe, RouterLink, MatButtonModule, MatTooltipModule, MatTabsModule, CompactUsdPipe, SeverityBadgeComponent,
     PriorityChipComponent, SimulatedTagComponent, StateComponent, StatusPillComponent,
   ],
   templateUrl: './investigation.component.html',

@@ -54,7 +54,7 @@
           <div class="head-right">
             <app-severity-badge [severity]="f.risk.severity" />
             @if (t?.resolution_status) { <app-status-pill [status]="t!.resolution_status!" /> }
-            <a mat-stroked-button [routerLink]="['/exceptions']" [queryParams]="{ trade: f.trade_id }">Trade record</a>
+            <a mat-stroked-button [routerLink]="['/exceptions']" [queryParams]="{ trade: f.trade_id }" matTooltip="Open the full trade with both sides compared">Trade record</a>
           </div>
         </header>
 
@@ -149,7 +149,7 @@
                 <span class="material-symbols-outlined" aria-hidden="true">how_to_reg</span>
                 Human approval required. This system never executes trade corrections.
               </p>
-              <a mat-flat-button routerLink="/resolution">Go to resolution queue</a>
+              <a mat-flat-button routerLink="/resolution" matTooltip="Approve or reject this recommendation">Go to resolution queue</a>
             </div>
           </mat-tab>
         </mat-tab-group>

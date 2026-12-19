@@ -191,3 +191,12 @@ html {
 /* Icons inside Material buttons sit on the text baseline */
 .mdc-button__label { display: inline-flex; align-items: center; gap: .35rem; }
 .mdc-button__label .material-symbols-outlined { font-size: 18px; }
+
+/* Tooltips in the dark navy theme */
+:root {
+  --mat-tooltip-container-color: #1d3560;
+  --mat-tooltip-supporting-text-color: #e4ecf7;
+  --mat-tooltip-supporting-text-size: 12.5px;
+  --mat-tooltip-supporting-text-line-height: 1.4;
+}
+.mat-mdc-tooltip .mdc-tooltip__surface { max-width: 280px; border: 1px solid #2a4a7f; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }

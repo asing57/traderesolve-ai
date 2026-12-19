@@ -10,7 +10,9 @@
   display: grid;
   grid-template-columns: var(--sidebar-w) 1fr;
   min-height: 100vh;
+  transition: grid-template-columns .2s ease;
 }
+@media (prefers-reduced-motion: reduce) { .frame { transition: none; } }
 
 /* ---------- Sidebar ---------- */
 .sidebar {
@@ -21,9 +23,25 @@
   border-right: 1px solid var(--line-soft);
 }
 
+.sidebar-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: .25rem;
+  padding-bottom: 1.4rem;
+}
+
+.nav-toggle {
+  flex: none; display: inline-grid; place-items: center;
+  width: 32px; height: 32px; margin-top: .1rem;
+  border: 1px solid var(--line-soft); border-radius: var(--r-control);
+  background: transparent; color: var(--mist); cursor: pointer;
+  transition: background-color .15s, color .15s;
+  .material-symbols-outlined { font-size: 20px; }
+  &:hover { background: var(--harbor); color: var(--ice); }
+  &:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+}
+
 .brand {
-  display: flex; align-items: center; gap: .7rem;
-  padding: .25rem .5rem 1.4rem;
+  display: flex; align-items: center; gap: .7rem; min-width: 0;
+  padding: .25rem .5rem;
   color: var(--ice); text-decoration: none;
 }
 .mark { width: 34px; height: 34px; flex: none; }
@@ -76,9 +94,23 @@ nav { display: flex; flex-direction: column; gap: 2px; }
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line-soft);
 }
-.desk { display: flex; align-items: baseline; gap: .9rem; flex: 1; min-width: 0; }
-.desk-name { font-weight: 600; font-size: var(--fs-md); }
-.desk-date { color: var(--fog); font-size: var(--fs-sm); }
+.breadcrumb { flex: 1; min-width: 0; }
+.breadcrumb ol {
+  display: flex; align-items: center; flex-wrap: nowrap; gap: .1rem;
+  margin: 0; padding: 0; list-style: none; overflow: hidden;
+}
+.breadcrumb li { display: inline-flex; align-items: center; gap: .1rem; flex: none; white-space: nowrap; font-size: var(--fs-sm); }
+.breadcrumb li:first-child:not(:last-child) { flex: 0 1 auto; min-width: 2.2rem; overflow: hidden; }
+.breadcrumb li:first-child:not(:last-child) a { min-width: 0; overflow: hidden; }
+.crumb-text { overflow: hidden; text-overflow: ellipsis; }
+.breadcrumb a, .breadcrumb [aria-current] { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .35rem; border-radius: 6px; }
+.breadcrumb a { color: var(--mist); text-decoration: none; }
+.breadcrumb a:hover { color: var(--ice); background: var(--harbor); }
+.breadcrumb a:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
+.breadcrumb [aria-current] { color: var(--ice); font-weight: 600; }
+.breadcrumb .crumb-home { font-size: 17px; color: var(--signal); }
+.breadcrumb .sep { font-size: 18px; color: var(--fog); }
+.desk-date { color: var(--fog); font-size: var(--fs-sm); white-space: nowrap; }
 
 .notice {
   display: inline-flex; align-items: center; gap: .4rem;
@@ -99,25 +131,40 @@ nav { display: flex; flex-direction: column; gap: 2px; }
 
 main { padding: 1.5rem 1.75rem 3rem; outline: none; }
 
-/* ---------- Responsive ---------- */
-@media (max-width: 1100px) {
-  .frame { grid-template-columns: 72px 1fr; }
-  .brand-text, .nav-label, .planned, .sidebar-foot { display: none; }
+/* ---------- Collapsed navigation (toggle, or automatically on narrow screens) ---------- */
+@mixin rail {
+  .brand-text, .nav-label, .planned, .fine, .foot-text { display: none; }
+  .sidebar-head { flex-direction: column; align-items: center; gap: .6rem; }
   .brand { justify-content: center; padding-inline: 0; }
   .nav-item { justify-content: center; }
+  .sidebar-foot p { justify-content: center; }
+}
+.frame.nav-collapsed {
+  grid-template-columns: 72px 1fr;
+  @include rail;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px) {
+  .topbar { gap: .9rem; padding: 0 1.25rem; }
+  .notice-text { display: none; }
 }
 
 @media (max-width: 720px) {
-  .frame { grid-template-columns: 1fr; }
+  .frame, .frame.nav-collapsed { grid-template-columns: 1fr; @include rail; }
+  .nav-toggle { display: none; }
   .sidebar {
     position: sticky; top: 0; z-index: 6; height: auto; flex-direction: row; align-items: center;
     padding: .5rem; border-right: 0; border-bottom: 1px solid var(--line-soft);
   }
   .brand { padding: 0 .5rem 0 0; }
+  .sidebar-head { padding-bottom: 0; }
   nav { flex-direction: row; overflow-x: auto; }
+  .sidebar-foot { display: none; }
   .nav-item.active::before { display: none; }
   .topbar { position: static; height: auto; flex-wrap: wrap; padding: .75rem 1rem; gap: .6rem; }
   .desk-date { display: none; }
+  .breadcrumb { flex-basis: 100%; }
   main { padding: 1rem; }
 }
 

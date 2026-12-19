@@ -5,9 +5,9 @@
   </div>
   @if (report()) {
     <div class="actions">
-      <button mat-flat-button type="button" (click)="print()"><span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span> Print or save as PDF</button>
-      <button mat-stroked-button type="button" (click)="exportMarkdown()"><span class="material-symbols-outlined" aria-hidden="true">article</span> Markdown</button>
-      <button mat-stroked-button type="button" (click)="exportCsv()"><span class="material-symbols-outlined" aria-hidden="true">table_view</span> CSV</button>
+      <button mat-flat-button type="button" (click)="print()" matTooltip="Open the print dialog; choose Save as PDF"><span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span> Print or save as PDF</button>
+      <button mat-stroked-button type="button" (click)="exportMarkdown()" matTooltip="Download the report as a Markdown file"><span class="material-symbols-outlined" aria-hidden="true">article</span> Markdown</button>
+      <button mat-stroked-button type="button" (click)="exportCsv()" matTooltip="Download the report data as a CSV file for spreadsheets"><span class="material-symbols-outlined" aria-hidden="true">table_view</span> CSV</button>
     </div>
   }
 </header>

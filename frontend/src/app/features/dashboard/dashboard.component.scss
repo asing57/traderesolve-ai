@@ -140,7 +140,8 @@
   padding: 1rem 1.25rem;
   & + & { border-left: 1px solid var(--line-soft); }
 }
-.label { font-size: var(--fs-xs); color: var(--mist); }
+.label { font-size: var(--fs-xs); color: var(--mist); display: inline-flex; align-items: center; gap: .25rem; cursor: help; }
+.tip-icon { font-size: 14px; color: var(--fog); }
 .value { font-size: var(--fs-2xl); font-weight: 600; font-stretch: 112%; line-height: 1.1; letter-spacing: -0.01em; }
 .value.ok { color: var(--ok); }
 .value.crit { color: var(--sev-critical); }

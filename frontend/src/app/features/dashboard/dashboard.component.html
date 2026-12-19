@@ -26,9 +26,9 @@
     </mat-form-field>
 
     @if (isFiltered()) {
-      <button mat-button type="button" (click)="resetFilters()">Clear filters</button>
+      <button mat-button type="button" (click)="resetFilters()" matTooltip="Show all asset classes, markets and counterparties">Clear filters</button>
     }
-    <a mat-flat-button routerLink="/workflow">
+    <a mat-flat-button routerLink="/workflow" matTooltip="Go to the agent workflow to investigate open exceptions">
       <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span> Run investigation
     </a>
   </div>
@@ -82,32 +82,32 @@
 <!-- ============ Ledger: headline numbers in one strip ============ -->
 <section class="panel ledger" aria-label="Key figures">
   <div class="figure">
-    <span class="label">Trades processed</span>
+    <span class="label" matTooltip="All trades in today's batch for the current filters" matTooltipPosition="above">Trades processed <span class="material-symbols-outlined tip-icon" aria-hidden="true">info</span></span>
     <span class="value">{{ kpi().total }}</span>
     <span class="sub">{{ kpi().resolved }} resolved, {{ kpi().awaiting }} awaiting approval</span>
   </div>
   <div class="figure">
-    <span class="label">Settled</span>
+    <span class="label" matTooltip="Trades already settled. The desk target is 95% by cut-off." matTooltipPosition="above">Settled <span class="material-symbols-outlined tip-icon" aria-hidden="true">info</span></span>
     <span class="value ok">{{ kpi().settled }}</span>
     <span class="sub">{{ kpi().settledPct }}% of trades, target 95%</span>
   </div>
   <div class="figure">
-    <span class="label">Unmatched</span>
+    <span class="label" matTooltip="Trades where our booking and the counterparty do not yet agree" matTooltipPosition="above">Unmatched <span class="material-symbols-outlined tip-icon" aria-hidden="true">info</span></span>
     <span class="value">{{ kpi().unmatched }}</span>
     <span class="sub">{{ kpi().pending }} more awaiting instructions</span>
   </div>
   <div class="figure">
-    <span class="label">Failed</span>
+    <span class="label" matTooltip="Trades the depository rejected or failed to settle" matTooltipPosition="above">Failed <span class="material-symbols-outlined tip-icon" aria-hidden="true">info</span></span>
     <span class="value crit">{{ kpi().failed }}</span>
     <span class="sub">{{ kpi().failedValue | compactUsd }} not delivered</span>
   </div>
   <div class="figure">
-    <span class="label">Critical exceptions</span>
+    <span class="label" matTooltip="Exceptions with the highest settlement risk (P1)" matTooltipPosition="above">Critical exceptions <span class="material-symbols-outlined tip-icon" aria-hidden="true">info</span></span>
     <span class="value crit">{{ kpi().critical }}</span>
     <span class="sub">plus {{ kpi().high }} high severity</span>
   </div>
   <div class="figure emphasis">
-    <span class="label">High-risk exposure</span>
+    <span class="label" matTooltip="Total value of critical and high-severity exceptions, in USD" matTooltipPosition="above">High-risk exposure <span class="material-symbols-outlined tip-icon" aria-hidden="true">info</span></span>
     <span class="value">{{ kpi().highRiskExposure | compactUsd }}</span>
     <span class="sub">Critical and high exceptions</span>
   </div>

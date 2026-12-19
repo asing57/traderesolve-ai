@@ -73,11 +73,11 @@
                 <td class="act-col">
                   @switch (r.status) {
                     @case ('Awaiting approval') {
-                      <button mat-flat-button type="button" (click)="decide(r, 'approve')" [disabled]="working() === r.id">Approve</button>
-                      <button mat-stroked-button type="button" class="reject" (click)="decide(r, 'reject')" [disabled]="working() === r.id">Reject</button>
+                      <button mat-flat-button type="button" (click)="decide(r, 'approve')" [disabled]="working() === r.id" matTooltip="Approve this action. Updates only this prototype.">Approve</button>
+                      <button mat-stroked-button type="button" class="reject" (click)="decide(r, 'reject')" [disabled]="working() === r.id" matTooltip="Reject this action. A reason is required.">Reject</button>
                     }
                     @case ('Approved') {
-                      <button mat-stroked-button type="button" (click)="decide(r, 'resolve')" [disabled]="working() === r.id">Mark resolved</button>
+                      <button mat-stroked-button type="button" (click)="decide(r, 'resolve')" [disabled]="working() === r.id" matTooltip="Record that the exception is now fixed">Mark resolved</button>
                     }
                     @default { <span class="muted">No action</span> }
                   }

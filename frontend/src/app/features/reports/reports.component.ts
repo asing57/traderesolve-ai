@@ -3,6 +3,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { ApiService, errorMessage } from '../../core/services/api.service';
 import { Report } from '../../core/models/investigation.model';
@@ -16,7 +17,7 @@ import { download, reportToCsv, reportToMarkdown } from './report-export';
 @Component({
   selector: 'app-reports',
   imports: [
-    DatePipe, DecimalPipe, RouterLink, MatButtonModule, CompactUsdPipe, EchartComponent,
+    DatePipe, DecimalPipe, RouterLink, MatButtonModule, MatTooltipModule, CompactUsdPipe, EchartComponent,
     PriorityChipComponent, SimulatedTagComponent, StateComponent, StatusPillComponent,
   ],
   templateUrl: './reports.component.html',

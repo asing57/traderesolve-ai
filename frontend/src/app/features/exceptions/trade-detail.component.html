@@ -9,7 +9,7 @@
         <p class="muted">{{ d.trade.side }} {{ d.trade.quantity | number }} at {{ d.trade.price | number: '1.0-4' }} {{ d.trade.currency }}, {{ d.trade.market }}</p>
       }
     </div>
-    <button mat-icon-button type="button" (click)="closed.emit()" aria-label="Close trade details" cdkFocusInitial>
+    <button mat-icon-button type="button" (click)="closed.emit()" aria-label="Close trade details" matTooltip="Close (Esc)" cdkFocusInitial>
       <span class="material-symbols-outlined">close</span>
     </button>
   </header>
@@ -72,13 +72,13 @@
         <p><span class="k">Recommended action</span>{{ f.resolution.recommended_resolution }}</p>
         <p><span class="k">Responsible team</span>{{ f.resolution.responsible_team }}</p>
         <p class="muted">{{ f.risk.business_impact }}</p>
-        <a mat-stroked-button [routerLink]="['/investigation']" [queryParams]="{ trade: t.trade_id }">Open full investigation</a>
+        <a mat-stroked-button [routerLink]="['/investigation']" [queryParams]="{ trade: t.trade_id }" matTooltip="See root cause, risk and the recommended fix for this trade">Open full investigation</a>
       </section>
     } @else if (t.exception_type) {
       <section class="finding">
         <h3>Investigation findings</h3>
         <p class="muted">Not investigated yet. Run the agent workflow to investigate all open exceptions.</p>
-        <a mat-stroked-button routerLink="/workflow">Go to agent workflow</a>
+        <a mat-stroked-button routerLink="/workflow" matTooltip="Run the agents to investigate this trade">Go to agent workflow</a>
       </section>
     }
 
