@@ -28,8 +28,17 @@
     @if (isFiltered()) {
       <button mat-button type="button" (click)="resetFilters()">Clear filters</button>
     }
+    <a mat-flat-button routerLink="/workflow">
+      <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span> Run investigation
+    </a>
   </div>
 </header>
+
+@if (data.error() && !data.loaded()) {
+  <section class="panel"><app-state kind="error" [message]="data.error()!" (retry)="data.refresh()" /></section>
+} @else if (!data.loaded()) {
+  <section class="panel"><app-state kind="loading" message="Loading today’s trades…" /></section>
+} @else {
 
 <!-- ============ Cut-off rail: the signature element ============ -->
 <section class="panel cutoff" [class]="urgency()" aria-labelledby="cutoff-title">
@@ -38,7 +47,7 @@
     <div class="countdown" role="timer" aria-live="off">{{ countdown() }}</div>
     <p class="countdown-label">
       @if (urgency() === 'passed') { End-of-day cut-off has passed }
-      @else { until end-of-day cut-off at {{ deskCutoffClock }} }
+      @else { until end-of-day cut-off at {{ deskCutoffClock() }} }
     </p>
     <p class="at-risk">
       <strong>{{ open().length }}</strong> open exceptions holding
@@ -49,7 +58,7 @@
   <div class="rail" aria-label="Market cut-offs over the next two and a half hours">
     <div class="rail-track">
       <div class="rail-elapsed" [style.width.%]="nowPct()"></div>
-      <div class="rail-desk" [style.left.%]="deskCutoffPct"><span>Desk cut-off</span></div>
+      <div class="rail-desk" [style.left.%]="deskCutoffPct()"><span>Desk cut-off</span></div>
       <div class="rail-now" [style.left.%]="nowPct()" aria-hidden="true"></div>
 
       @for (m of railMarkets(); track m.market; let odd = $odd) {
@@ -75,7 +84,7 @@
   <div class="figure">
     <span class="label">Trades processed</span>
     <span class="value">{{ kpi().total }}</span>
-    <span class="sub">Settling today</span>
+    <span class="sub">{{ kpi().resolved }} resolved, {{ kpi().awaiting }} awaiting approval</span>
   </div>
   <div class="figure">
     <span class="label">Settled</span>
@@ -139,7 +148,7 @@
   <section class="panel span-3 queue">
     <div class="panel-head">
       <h2>Work these first</h2>
-      <p>Ranked by severity, then time to cut-off</p>
+      <p>Ranked by risk score, then time to cut-off</p>
     </div>
 
     @if (priorityQueue().length) {
@@ -158,22 +167,22 @@
             </tr>
           </thead>
           <tbody>
-            @for (t of priorityQueue(); track t.tradeId) {
+            @for (t of priorityQueue(); track t.trade_id) {
               <tr>
-                <td class="code">{{ t.tradeId }}</td>
+                <td class="code"><a [routerLink]="['/exceptions']" [queryParams]="{ trade: t.trade_id }">{{ t.trade_id }}</a></td>
                 <td>
                   <span class="sec">{{ t.security }}</span>
                   <span class="muted">{{ t.market }}, {{ t.side }}</span>
                 </td>
-                <td>{{ t.exceptionType }}</td>
+                <td>{{ t.exception_type }}</td>
                 <td class="evidence">
-                  @if (t.evidence) {
-                    <span class="muted">{{ t.evidence.field }}:</span> {{ t.evidence.ours }}
-                    <span class="vs">vs</span> {{ t.evidence.theirs }}
+                  @if (t.evidence.length) {
+                    <span class="muted">{{ t.evidence[0].field }}:</span> {{ t.evidence[0].ours }}
+                    <span class="vs">vs</span> {{ t.evidence[0].theirs }}
                   }
                 </td>
                 <td>{{ t.counterparty }}</td>
-                <td class="num">{{ t.notionalUsd | compactUsd }}</td>
+                <td class="num">{{ t.notional_usd | compactUsd }}</td>
                 <td class="num" [class.late]="t.secondsLeft <= 3600">{{ countdownShort(t.secondsLeft) }}</td>
                 <td><app-severity-badge [severity]="t.severity!" /></td>
               </tr>
@@ -186,3 +195,4 @@
     }
   </section>
 </div>
+}

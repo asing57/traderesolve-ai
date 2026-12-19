@@ -1,0 +1,134 @@
+<header class="page-head no-print">
+  <div>
+    <h1>Executive report</h1>
+    <p>Built from the latest investigation and the current approval decisions.</p>
+  </div>
+  @if (report()) {
+    <div class="actions">
+      <button mat-flat-button type="button" (click)="print()"><span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span> Print or save as PDF</button>
+      <button mat-stroked-button type="button" (click)="exportMarkdown()"><span class="material-symbols-outlined" aria-hidden="true">article</span> Markdown</button>
+      <button mat-stroked-button type="button" (click)="exportCsv()"><span class="material-symbols-outlined" aria-hidden="true">table_view</span> CSV</button>
+    </div>
+  }
+</header>
+
+@if (loading()) {
+  <section class="panel"><app-state kind="loading" message="Preparing the report…" /></section>
+} @else if (notRun()) {
+  <section class="panel">
+    <app-state icon="summarize" message="There is nothing to report yet. Run the agent workflow first; the report is built from its results.">
+      <a mat-flat-button routerLink="/workflow">Go to agent workflow</a>
+    </app-state>
+  </section>
+} @else if (error()) {
+  <section class="panel"><app-state kind="error" [message]="error()!" (retry)="load()" /></section>
+} @else if (report(); as r) {
+  @let e = r.executive;
+  <article class="doc">
+    <header class="doc-head">
+      <div>
+        <p class="kicker">TradeResolve AI, global settlements desk</p>
+        <h1>Settlement exceptions report</h1>
+        <p class="meta">Investigation #{{ r.investigation_id }}, generated {{ r.generated_at | date: 'd MMMM yyyy, HH:mm' }}</p>
+      </div>
+      <app-simulated-tag text="Simulated findings on synthetic data" />
+    </header>
+
+    <p class="disclaimer">
+      All findings come from deterministic mock agents running on fictional data. They are not AI-generated and must not be used for real operational decisions.
+    </p>
+
+    <section>
+      <h2><span>1</span> Executive summary</h2>
+      <p class="headline">{{ e.headline }}.</p>
+      <p>{{ e.executive_summary }}</p>
+      <div class="stats">
+        <div><span class="v">{{ e.total_trades }}</span><span class="l">trades in batch</span></div>
+        <div><span class="v">{{ e.total_exceptions }}</span><span class="l">exceptions</span></div>
+        <div><span class="v">{{ e.total_exposure_usd | compactUsd }}</span><span class="l">open exposure</span></div>
+        <div><span class="v crit">{{ e.by_priority['P1'] ?? 0 }}</span><span class="l">need escalation now</span></div>
+      </div>
+    </section>
+
+    <section class="two">
+      <div>
+        <h2><span>2</span> Trade exception overview</h2>
+        <table class="data-table">
+          <thead><tr><th scope="col">Exception type</th><th scope="col" class="num">Count</th></tr></thead>
+          <tbody>@for (t of typeRows(); track t[0]) { <tr><td>{{ t[0] }}</td><td class="num">{{ t[1] }}</td></tr> }</tbody>
+        </table>
+      </div>
+      <div>
+        <h3 class="chart-title">Exposure by exception type</h3>
+        <app-echart [options]="typeChart()" height="220px" label="Bar chart of exposure by exception type" />
+      </div>
+    </section>
+
+    <section>
+      <h2><span>3</span> Settlement risk summary</h2>
+      <div class="pri">
+        @for (p of priorityRows(); track p.k) { <div><app-priority-chip [priority]="p.k" /><b>{{ p.v }}</b></div> }
+      </div>
+      <h3>Highest risks</h3>
+      <table class="data-table">
+        <thead><tr><th scope="col">Trade</th><th scope="col">Security</th><th scope="col">Exception</th><th scope="col">Counterparty</th><th scope="col" class="num">Exposure</th><th scope="col" class="num">Score</th></tr></thead>
+        <tbody>
+          @for (c of e.critical_risks; track c.trade_id) {
+            <tr><td class="code">{{ c.trade_id }}</td><td>{{ c.security }}</td><td>{{ c.exception_type }}</td><td>{{ c.counterparty }}</td><td class="num">{{ c.exposure_usd | compactUsd }}</td><td class="num"><app-priority-chip [priority]="c.priority" /> {{ c.risk_score }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2><span>4</span> Root-cause analysis</h2>
+      <p class="muted">Leading hypotheses across the batch. None is confirmed until the missing information is obtained.</p>
+      <ul class="themes">
+        @for (t of e.root_cause_themes; track t.theme) { <li><span class="bar" [style.width.%]="(t.count / e.total_exceptions) * 100"></span><span class="t">{{ t.theme }}</span><b>{{ t.count }}</b></li> }
+      </ul>
+    </section>
+
+    <section>
+      <h2><span>5</span> Priority recommendations</h2>
+      <ul class="actions-list">@for (a of e.recommended_actions; track a) { <li>{{ a }}</li> }</ul>
+      <table class="data-table">
+        <thead><tr><th scope="col">Trade</th><th scope="col">Priority</th><th scope="col">Recommended action</th><th scope="col">Team</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+          @for (p of r.priorities.slice(0, 10); track p.trade_id) {
+            <tr><td class="code">{{ p.trade_id }}</td><td><app-priority-chip [priority]="p.priority" /></td><td>{{ p.recommended_resolution }}</td><td>{{ p.responsible_team }}</td><td>@if (p.resolution_status) { <app-status-pill [status]="p.resolution_status" /> }</td></tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2><span>6</span> Investigation evidence</h2>
+      <div class="evidence">
+        @for (p of r.priorities.slice(0, 4); track p.trade_id) {
+          <div class="ev">
+            <h3><span class="code">{{ p.trade_id }}</span> {{ p.exception_type }}</h3>
+            <ul>@for (f of p.confirmed_facts; track f) { <li>{{ f }}</li> }</ul>
+            <p class="muted">Missing: {{ p.missing_information.join('; ') }}</p>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="two">
+      <div>
+        <h2><span>7</span> Resolution status</h2>
+        <table class="data-table">
+          <tbody>@for (s of statusRows(); track s[0]) { <tr><td><app-status-pill [status]="s[0]" /></td><td class="num">{{ s[1] }}</td></tr> }</tbody>
+        </table>
+      </div>
+      <div>
+        <h2><span>8</span> Investigation audit trail</h2>
+        <ol class="trail">
+          @for (a of e.audit_trail; track a.agent) { <li><strong>{{ a.agent }}</strong><span>{{ a.output_summary }}</span><span class="muted">{{ a.duration_ms | number }} ms, simulated</span></li> }
+        </ol>
+      </div>
+    </section>
+
+    <footer class="doc-foot">TradeResolve AI prototype. Synthetic data. Simulated agents. Not for operational use.</footer>
+  </article>
+}

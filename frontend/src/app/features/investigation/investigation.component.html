@@ -1,0 +1,159 @@
+<header class="page-head">
+  <div>
+    <h1>Investigation center</h1>
+    <p>Each exception’s findings from all five agents. Confirmed facts and unconfirmed hypotheses are kept apart.</p>
+  </div>
+  <div class="actions">
+    <app-simulated-tag text="Simulated findings" />
+    @if (investigation(); as inv) { <span class="muted">Investigation #{{ inv.id }}, {{ inv.created_at | date: 'd MMM, HH:mm' }}</span> }
+  </div>
+</header>
+
+@if (loading()) {
+  <section class="panel"><app-state kind="loading" message="Loading findings…" /></section>
+} @else if (error()) {
+  <section class="panel"><app-state kind="error" [message]="error()!" (retry)="load()" /></section>
+} @else if (!investigation()) {
+  <section class="panel">
+    <app-state icon="troubleshoot" message="No investigation has been run on the current trades yet. Run the agent workflow to see findings here.">
+      <a mat-flat-button routerLink="/workflow">Go to agent workflow</a>
+    </app-state>
+  </section>
+} @else {
+  <div class="layout">
+    <!-- ============ Exception list ============ -->
+    <nav class="panel list" aria-label="Investigated exceptions">
+      <div class="list-head muted">{{ sorted().length }} exceptions, highest risk first</div>
+      <ul>
+        @for (f of sorted(); track f.trade_id) {
+          @let t = tradeMap().get(f.trade_id);
+          <li>
+            <button type="button" (click)="select(f)" [class.active]="selected()?.trade_id === f.trade_id" [attr.aria-current]="selected()?.trade_id === f.trade_id">
+              <app-priority-chip [priority]="f.risk.priority" />
+              <span class="item">
+                <span class="row1"><span class="code">{{ f.trade_id }}</span><span class="score">{{ f.risk.risk_score }}</span></span>
+                <span class="row2">{{ f.surveillance.exception_type }}</span>
+                <span class="row3 muted">{{ t?.counterparty }}, {{ f.risk.exposure_usd | compactUsd }}</span>
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    </nav>
+
+    <!-- ============ Finding detail ============ -->
+    @if (selected(); as f) {
+      @let t = tradeMap().get(f.trade_id);
+      <article class="panel detail">
+        <header class="detail-head">
+          <div>
+            <p class="code id">{{ f.trade_id }}</p>
+            <h2>{{ f.surveillance.exception_type }}</h2>
+            <p class="muted">{{ t?.security }}, {{ t?.side }} with {{ t?.counterparty }}, {{ f.risk.exposure_usd | compactUsd }}</p>
+          </div>
+          <div class="head-right">
+            <app-severity-badge [severity]="f.risk.severity" />
+            @if (t?.resolution_status) { <app-status-pill [status]="t!.resolution_status!" /> }
+            <a mat-stroked-button [routerLink]="['/exceptions']" [queryParams]="{ trade: f.trade_id }">Trade record</a>
+          </div>
+        </header>
+
+        <mat-tab-group animationDuration="150ms" mat-stretch-tabs="false">
+          <!-- Agent 1 -->
+          <mat-tab label="Surveillance">
+            <div class="tab">
+              <p class="lead">{{ f.surveillance.description }}</p>
+              <h3>Supporting evidence</h3>
+              <table class="data-table">
+                <thead><tr><th scope="col">Field</th><th scope="col">Our booking</th><th scope="col">Counterparty / source</th><th scope="col">Source</th></tr></thead>
+                <tbody>
+                  @for (e of f.surveillance.evidence; track e.field) {
+                    <tr><td>{{ e.field }}</td><td>{{ e.ours }}</td><td>{{ e.theirs }} @if (e.note) { <span class="muted">({{ e.note }})</span> }</td><td class="muted">{{ e.source }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </mat-tab>
+
+          <!-- Agent 2 -->
+          <mat-tab label="Root cause">
+            <div class="tab">
+              <p class="lead"><span class="k">Suspected root cause (unconfirmed)</span>{{ f.root_cause.suspected_root_cause }}</p>
+              <div class="split">
+                <section class="facts">
+                  <h3><span class="material-symbols-outlined" aria-hidden="true">verified</span> Confirmed facts</h3>
+                  <p class="muted">Taken directly from the trade data.</p>
+                  <ul>@for (x of f.root_cause.confirmed_facts; track x) { <li>{{ x }}</li> }</ul>
+                </section>
+                <section class="hyp">
+                  <h3><span class="material-symbols-outlined" aria-hidden="true">help</span> Hypotheses</h3>
+                  <p class="muted">Possible explanations. None is confirmed.</p>
+                  <ul>
+                    @for (h of f.root_cause.hypotheses; track h.statement) {
+                      <li><span class="likelihood" [class.likely]="h.likelihood === 'Likely'">{{ h.likelihood }}</span> {{ h.statement }}</li>
+                    }
+                  </ul>
+                </section>
+              </div>
+              <h3>Missing information</h3>
+              <ul class="missing">@for (m of f.root_cause.missing_information; track m) { <li>{{ m }}</li> }</ul>
+              <p class="muted">{{ f.root_cause.investigation_findings }}</p>
+            </div>
+          </mat-tab>
+
+          <!-- Agent 3 -->
+          <mat-tab label="Settlement risk">
+            <div class="tab">
+              <div class="score-row">
+                <div class="big-score"><span class="num">{{ f.risk.risk_score }}</span><span class="muted">of 100</span></div>
+                <div class="bar-wrap">
+                  <div class="bar" role="img" [attr.aria-label]="'Risk score ' + f.risk.risk_score + ' of 100'">
+                    @for (p of parts(f); track p.label) { <span [class]="p.cls" [style.width.%]="p.value"></span> }
+                  </div>
+                  <ul class="legend">
+                    @for (p of parts(f); track p.label) { <li><i [class]="p.cls"></i>{{ p.label }} <b>{{ p.value }}</b><span class="muted"> / {{ p.max }}</span></li> }
+                  </ul>
+                </div>
+              </div>
+              <dl class="kv">
+                <div><dt>Priority</dt><dd><app-priority-chip [priority]="f.risk.priority" /> {{ f.risk.severity }}</dd></div>
+                <div><dt>Exposure</dt><dd>{{ f.risk.exposure_usd | compactUsd }}</dd></div>
+                <div><dt>Cut-off</dt><dd>{{ f.risk.minutes_to_cutoff }} min after scenario start</dd></div>
+                <div><dt>Illustrative cost per day late</dt><dd>{{ f.risk.estimated_penalty_usd | compactUsd }}</dd></div>
+              </dl>
+              <p><span class="k">Business impact</span>{{ f.risk.business_impact }}</p>
+              <p><span class="k">Operational impact</span>{{ f.risk.operational_impact }}</p>
+              <p class="escalate"><span class="k">Escalation recommendation</span>{{ f.risk.escalation }}</p>
+            </div>
+          </mat-tab>
+
+          <!-- Agent 4 -->
+          <mat-tab label="Resolution">
+            <div class="tab">
+              <p class="lead"><span class="k">Recommended resolution</span>{{ f.resolution.recommended_resolution }}</p>
+              <div class="split">
+                <section>
+                  <h3>Steps</h3>
+                  <ol>@for (s of f.resolution.steps; track s) { <li>{{ s }}</li> }</ol>
+                  <h3>Required validation</h3>
+                  <ul>@for (v of f.resolution.required_validation; track v) { <li>{{ v }}</li> }</ul>
+                </section>
+                <section>
+                  <h3>Responsible team</h3>
+                  <p>{{ f.resolution.responsible_team }}</p>
+                  <h3>Escalation path</h3>
+                  <ol class="path">@for (p of f.resolution.escalation_path; track p) { <li>{{ p }}</li> }</ol>
+                </section>
+              </div>
+              <p class="approval">
+                <span class="material-symbols-outlined" aria-hidden="true">how_to_reg</span>
+                Human approval required. This system never executes trade corrections.
+              </p>
+              <a mat-flat-button routerLink="/resolution">Go to resolution queue</a>
+            </div>
+          </mat-tab>
+        </mat-tab-group>
+      </article>
+    }
+  </div>
+}

@@ -20,7 +20,6 @@
           >
           <span class="material-symbols-outlined" aria-hidden="true">{{ item.icon }}</span>
           <span class="nav-label">{{ item.label }}</span>
-          @if (!item.ready) { <span class="planned" title="Planned in a later phase">planned</span> }
         </a>
       }
     </nav>
@@ -35,7 +34,7 @@
     <header class="topbar">
       <div class="desk">
         <span class="desk-name">Global settlements desk</span>
-        <span class="desk-date">Scenario date {{ scenarioDate }}</span>
+        <span class="desk-date">Scenario date {{ scenarioDate() }}</span>
       </div>
 
       <div class="notice" role="note">
@@ -43,6 +42,9 @@
         Synthetic data. AI findings are simulated.
       </div>
 
+      @if (data.error() && !data.loaded()) {
+        <div class="offline" role="status"><span class="material-symbols-outlined" aria-hidden="true">cloud_off</span> Backend offline</div>
+      }
       <div class="clock" aria-live="off">
         <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
         <span class="code">{{ clockText() }}</span>

@@ -1,0 +1,143 @@
+<header class="page-head">
+  <div>
+    <h1>Trade exceptions</h1>
+    <p>Load a trade file, then search and filter the blotter. Select any trade to see the full record.</p>
+  </div>
+  <div class="actions">
+    <input #file type="file" accept=".csv,text/csv" hidden (change)="onFile($event)" />
+    <button mat-flat-button type="button" (click)="file.click()" [disabled]="busy()">
+      <span class="material-symbols-outlined" aria-hidden="true">upload_file</span> Upload trade CSV
+    </button>
+    <button mat-stroked-button type="button" (click)="loadDemo()" [disabled]="busy()">
+      <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span> Reload demo trades
+    </button>
+    <a mat-button href="/api/trades/sample.csv" download>Download sample CSV</a>
+  </div>
+</header>
+
+@if (busy()) { <mat-progress-bar mode="indeterminate" aria-label="Processing file" /> }
+
+@if (uploadResult(); as r) {
+  <section class="panel notice ok" role="status">
+    <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+    <div>
+      <strong>{{ r.source }} loaded: {{ r.trades_loaded }} trades, {{ r.exceptions_detected }} exceptions detected.</strong>
+      <p>
+        @for (e of byTypeEntries(r); track e[0]; let last = $last) { {{ e[1] }} {{ e[0].toLowerCase() }}@if (!last) {, } }.
+        Earlier investigations and decisions were cleared for the new batch.
+      </p>
+    </div>
+    <button mat-icon-button type="button" (click)="uploadResult.set(null)" aria-label="Dismiss"><span class="material-symbols-outlined">close</span></button>
+  </section>
+}
+
+@if (uploadError()) {
+  <section class="panel notice bad" role="alert">
+    <span class="material-symbols-outlined" aria-hidden="true">error</span>
+    <div>
+      <strong>{{ uploadError() }}</strong>
+      @if (uploadIssues().length) {
+        <table class="data-table issues">
+          <thead><tr><th scope="col">Row</th><th scope="col">Column</th><th scope="col">Problem</th></tr></thead>
+          <tbody>
+            @for (i of uploadIssues(); track $index) { <tr><td>{{ i.row }}</td><td class="code">{{ i.column }}</td><td>{{ i.message }}</td></tr> }
+          </tbody>
+        </table>
+        <p class="muted">Your current trades were kept. Compare your file with the sample CSV for the expected columns.</p>
+      }
+    </div>
+    <button mat-icon-button type="button" (click)="uploadError.set(null)" aria-label="Dismiss"><span class="material-symbols-outlined">close</span></button>
+  </section>
+}
+
+<section class="panel">
+  <div class="filters" role="search">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
+      <mat-label>Search trade ID</mat-label>
+      <span matPrefix class="material-symbols-outlined prefix" aria-hidden="true">search</span>
+      <input matInput [value]="search()" (input)="search.set($any($event.target).value)" placeholder="e.g. TRD-48245" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Exception type</mat-label>
+      <mat-select multiple [value]="typeFilter()" (selectionChange)="typeFilter.set($event.value)">
+        @for (t of exceptionTypes; track t) { <mat-option [value]="t">{{ t }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Severity</mat-label>
+      <mat-select multiple [value]="severityFilter()" (selectionChange)="severityFilter.set($event.value)">
+        @for (s of severities; track s) { <mat-option [value]="s">{{ s }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Settlement status</mat-label>
+      <mat-select multiple [value]="statusFilter()" (selectionChange)="statusFilter.set($event.value)">
+        @for (s of statuses; track s) { <mat-option [value]="s">{{ s }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+    <mat-slide-toggle [checked]="exceptionsOnly()" (change)="exceptionsOnly.set($event.checked)">Exceptions only</mat-slide-toggle>
+    @if (hasFilters()) { <button mat-button type="button" (click)="clearFilters()">Clear filters</button> }
+    <span class="count muted">{{ filtered().length }} of {{ data.trades().length }} trades</span>
+  </div>
+
+  @if (data.error() && !data.loaded()) {
+    <app-state kind="error" [message]="data.error()!" (retry)="data.refresh()" />
+  } @else if (!data.loaded()) {
+    <app-state kind="loading" message="Loading trades…" />
+  } @else {
+    <div class="table-wrap">
+      <table mat-table [dataSource]="dataSource" matSort matSortActive="risk_score" matSortDirection="desc" class="blotter">
+        <ng-container matColumnDef="trade_id">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Trade ID</th>
+          <td mat-cell *matCellDef="let t" class="code id">{{ t.trade_id }}</td>
+        </ng-container>
+        <ng-container matColumnDef="security">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Security</th>
+          <td mat-cell *matCellDef="let t"><span class="sec">{{ t.security }}</span><span class="muted">{{ t.market }}, {{ t.side }}</span></td>
+        </ng-container>
+        <ng-container matColumnDef="counterparty">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Counterparty</th>
+          <td mat-cell *matCellDef="let t">{{ t.counterparty }}</td>
+        </ng-container>
+        <ng-container matColumnDef="notional_usd">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header arrowPosition="before" class="num">Value (USD)</th>
+          <td mat-cell *matCellDef="let t" class="num">{{ t.notional_usd | compactUsd }}</td>
+        </ng-container>
+        <ng-container matColumnDef="exception_type">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Exception</th>
+          <td mat-cell *matCellDef="let t">{{ t.exception_type ?? '–' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+          <td mat-cell *matCellDef="let t"><app-status-pill [status]="t.status" /></td>
+        </ng-container>
+        <ng-container matColumnDef="risk_score">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Severity</th>
+          <td mat-cell *matCellDef="let t">
+            @if (t.severity) { <app-severity-badge [severity]="t.severity" /> <span class="muted score">{{ t.risk_score }}</span> } @else { <span class="muted">–</span> }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="resolution_status">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Resolution</th>
+          <td mat-cell *matCellDef="let t">
+            @if (t.resolution_status) { <app-status-pill [status]="t.resolution_status" /> } @else { <span class="muted">–</span> }
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+        <tr mat-row *matRowDef="let t; columns: columns" (click)="open(t)" (keydown.enter)="open(t)" tabindex="0"
+            [class.selected]="t.trade_id === trade()" [attr.aria-label]="'Open trade ' + t.trade_id"></tr>
+        <tr class="mat-row" *matNoDataRow>
+          <td class="mat-cell no-data" [attr.colspan]="columns.length">
+            No trades match these filters. <button mat-button type="button" (click)="clearFilters(); exceptionsOnly.set(false)">Show all trades</button>
+          </td>
+        </tr>
+      </table>
+    </div>
+    <mat-paginator [pageSizeOptions]="[15, 25, 50]" [pageSize]="15" aria-label="Select page of trades" />
+  }
+</section>
+
+@if (trade(); as id) {
+  <app-trade-detail [tradeId]="id" (closed)="closeDetail()" />
+}

@@ -1,0 +1,130 @@
+<header class="page-head">
+  <div>
+    <h1>Resolution queue</h1>
+    <p>Recommended corrective actions in risk order. A person approves or rejects each one. Decisions update only this prototype.</p>
+  </div>
+  <div class="actions reviewer">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Reviewer name</mat-label>
+      <input matInput [value]="reviewer()" (change)="setReviewer($any($event.target).value)" maxlength="80" />
+    </mat-form-field>
+  </div>
+</header>
+
+@if (loading()) {
+  <section class="panel"><app-state kind="loading" message="Loading recommendations…" /></section>
+} @else if (error()) {
+  <section class="panel"><app-state kind="error" [message]="error()!" (retry)="load()" /></section>
+} @else if (!resolutions().length) {
+  <section class="panel">
+    <app-state icon="task_alt" message="No recommendations yet. Run the agent workflow to produce recommendations for every open exception.">
+      <a mat-flat-button routerLink="/workflow">Go to agent workflow</a>
+    </app-state>
+  </section>
+} @else {
+  <section class="panel summary" aria-label="Queue summary">
+    <div><span class="v">{{ counts()['Awaiting approval'] ?? 0 }}</span><span class="l">awaiting approval, {{ exposureAwaiting() | compactUsd }}</span></div>
+    <div><span class="v ok">{{ counts()['Approved'] ?? 0 }}</span><span class="l">approved, with operations</span></div>
+    <div><span class="v bad">{{ counts()['Rejected'] ?? 0 }}</span><span class="l">rejected</span></div>
+    <div><span class="v">{{ counts()['Resolved'] ?? 0 }}</span><span class="l">resolved</span></div>
+    <app-simulated-tag text="Recommendations are simulated" />
+  </section>
+
+  <section class="panel">
+    <div class="tabs">
+      <mat-button-toggle-group [value]="tab()" (change)="tab.set($event.value)" aria-label="Filter by status" hideSingleSelectionIndicator>
+        @for (t of tabs; track t) { <mat-button-toggle [value]="t">{{ t }} <span class="count">{{ counts()[t] ?? 0 }}</span></mat-button-toggle> }
+      </mat-button-toggle-group>
+    </div>
+
+    @if (visible().length) {
+      <div class="table-wrap">
+        <table class="data-table queue">
+          <thead>
+            <tr>
+              <th scope="col">Priority</th>
+              <th scope="col">Trade</th>
+              <th scope="col">Recommended action</th>
+              <th scope="col">Team</th>
+              <th scope="col" class="num">Value</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="act-col">Decision</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of visible(); track r.id) {
+              @let t = tradeMap().get(r.trade_id);
+              <tr>
+                <td><app-priority-chip [priority]="r.priority" /> <span class="muted">{{ r.risk_score }}</span></td>
+                <td>
+                  <a class="code id" [routerLink]="['/investigation']" [queryParams]="{ trade: r.trade_id }">{{ r.trade_id }}</a>
+                  <span class="muted block">{{ t?.exception_type }}</span>
+                </td>
+                <td class="action-text">{{ r.recommended_action }}</td>
+                <td>{{ r.responsible_team }}</td>
+                <td class="num">{{ t?.notional_usd | compactUsd }}</td>
+                <td>
+                  <app-status-pill [status]="r.status" />
+                  @if (r.decided_by) {
+                    <span class="muted block">{{ r.decided_by }}, {{ r.decided_at | date: 'HH:mm' }}</span>
+                    @if (r.comment) { <span class="muted block comment" [matTooltip]="r.comment">“{{ r.comment }}”</span> }
+                  }
+                </td>
+                <td class="act-col">
+                  @switch (r.status) {
+                    @case ('Awaiting approval') {
+                      <button mat-flat-button type="button" (click)="decide(r, 'approve')" [disabled]="working() === r.id">Approve</button>
+                      <button mat-stroked-button type="button" class="reject" (click)="decide(r, 'reject')" [disabled]="working() === r.id">Reject</button>
+                    }
+                    @case ('Approved') {
+                      <button mat-stroked-button type="button" (click)="decide(r, 'resolve')" [disabled]="working() === r.id">Mark resolved</button>
+                    }
+                    @default { <span class="muted">No action</span> }
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <app-state icon="filter_list" [message]="'Nothing is ' + tab().toLowerCase() + ' right now.'" />
+    }
+  </section>
+
+  <div class="lower">
+    <section class="panel">
+      <div class="panel-head"><h2>Audit trail</h2><p>Latest 100 events, newest first</p></div>
+      <ol class="timeline">
+        @for (a of audit(); track a.id) {
+          <li [attr.data-kind]="a.action">
+            <span class="when muted">{{ a.ts | date: 'HH:mm:ss' }}</span>
+            <div>
+              <strong>{{ a.action }}</strong> <span class="muted">by {{ a.actor }}</span>
+              @if (a.entity_type === 'resolution') { <span class="code ref">{{ a.entity_id }}</span> }
+              <p>{{ a.detail }}</p>
+            </div>
+          </li>
+        }
+      </ol>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>Investigation history</h2><p>All runs on the current batch</p></div>
+      <table class="data-table">
+        <thead><tr><th scope="col">Run</th><th scope="col">Started</th><th scope="col" class="num">Exceptions</th><th scope="col" class="num">Time</th><th scope="col">Mode</th></tr></thead>
+        <tbody>
+          @for (h of history(); track h.id) {
+            <tr>
+              <td>#{{ h.id }}</td>
+              <td>{{ h.created_at | date: 'd MMM, HH:mm:ss' }}</td>
+              <td class="num">{{ h.exceptions_count }}</td>
+              <td class="num">{{ h.total_duration_ms / 1000 | number: '1.1-1' }} s</td>
+              <td>{{ h.simulated ? 'Simulated' : h.provider }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  </div>
+}

@@ -1,0 +1,96 @@
+<div class="backdrop" (click)="closed.emit()" aria-hidden="true"></div>
+
+<aside class="drawer" role="dialog" aria-modal="true" [attr.aria-label]="'Trade ' + tradeId()">
+  <header class="drawer-head">
+    <div>
+      <p class="code id">{{ tradeId() }}</p>
+      @if (detail(); as d) {
+        <h2>{{ d.trade.security }}</h2>
+        <p class="muted">{{ d.trade.side }} {{ d.trade.quantity | number }} at {{ d.trade.price | number: '1.0-4' }} {{ d.trade.currency }}, {{ d.trade.market }}</p>
+      }
+    </div>
+    <button mat-icon-button type="button" (click)="closed.emit()" aria-label="Close trade details" cdkFocusInitial>
+      <span class="material-symbols-outlined">close</span>
+    </button>
+  </header>
+
+  @if (error()) {
+    <app-state kind="error" [message]="error()!" (retry)="closed.emit()" />
+  } @else if (!detail()) {
+    <app-state kind="loading" message="Loading trade…" />
+  } @else {
+    @let d = detail()!;
+    @let t = d.trade;
+
+    <section class="summary">
+      <div><span class="k">Status</span><app-status-pill [status]="t.status" /></div>
+      <div><span class="k">Value (USD)</span><strong>{{ t.notional_usd | compactUsd }}</strong></div>
+      <div><span class="k">Exception</span>{{ t.exception_type ?? 'None' }}</div>
+      <div>
+        <span class="k">Risk</span>
+        @if (t.severity) {
+          <span class="risk"><app-priority-chip [priority]="t.priority!" /> <app-severity-badge [severity]="t.severity" /> <span class="muted">score {{ t.risk_score }}</span></span>
+        } @else { <span class="muted">No risk</span> }
+      </div>
+    </section>
+
+    <section>
+      <h3>Our booking against the counterparty’s confirmation</h3>
+      <table class="data-table compare">
+        <thead><tr><th scope="col">Field</th><th scope="col">Our booking</th><th scope="col">Counterparty</th></tr></thead>
+        <tbody>
+          @for (r of comparison(d); track r.field) {
+            <tr [class.diff]="r.differs">
+              <td>{{ r.field }}</td><td>{{ r.ours }}</td>
+              <td>{{ r.theirs }} @if (r.differs) { <span class="flag">differs</span> }</td>
+            </tr>
+          }
+          <tr [class.diff]="t.ssi_status === 'Missing'"><td>Settlement instructions</td><td colspan="2">{{ t.ssi_status }}</td></tr>
+          <tr [class.diff]="t.settlement_status === 'Failed'"><td>Depository status</td><td colspan="2">{{ t.settlement_status }}{{ t.failure_reason ? ': ' + t.failure_reason : '' }}</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h3>Trade details</h3>
+      <dl class="facts">
+        <div><dt>ISIN</dt><dd class="code">{{ t.isin }}</dd></div>
+        <div><dt>Asset class</dt><dd>{{ t.asset_class }}</dd></div>
+        <div><dt>Trade date</dt><dd>{{ t.trade_date }}</dd></div>
+        <div><dt>Settlement date</dt><dd>{{ t.settlement_date }}</dd></div>
+        <div><dt>Counterparty</dt><dd>{{ t.counterparty }}</dd></div>
+        <div><dt>Custodian</dt><dd>{{ t.custodian }}</dd></div>
+        <div><dt>Market cut-off</dt><dd>{{ t.cutoff_offset_min }} min after scenario start</dd></div>
+        <div><dt>Resolution</dt><dd>{{ t.resolution_status ?? 'Not needed' }}</dd></div>
+      </dl>
+    </section>
+
+    @if (d.finding; as f) {
+      <section class="finding">
+        <div class="section-title"><h3>Investigation findings</h3><app-simulated-tag /></div>
+        <p><span class="k">Suspected root cause</span>{{ f.root_cause.suspected_root_cause }}</p>
+        <p><span class="k">Recommended action</span>{{ f.resolution.recommended_resolution }}</p>
+        <p><span class="k">Responsible team</span>{{ f.resolution.responsible_team }}</p>
+        <p class="muted">{{ f.risk.business_impact }}</p>
+        <a mat-stroked-button [routerLink]="['/investigation']" [queryParams]="{ trade: t.trade_id }">Open full investigation</a>
+      </section>
+    } @else if (t.exception_type) {
+      <section class="finding">
+        <h3>Investigation findings</h3>
+        <p class="muted">Not investigated yet. Run the agent workflow to investigate all open exceptions.</p>
+        <a mat-stroked-button routerLink="/workflow">Go to agent workflow</a>
+      </section>
+    }
+
+    @if (d.audit.length) {
+      <section>
+        <h3>Audit trail</h3>
+        <ol class="audit">
+          @for (a of d.audit; track a.id) {
+            <li><span class="muted">{{ a.ts | date: 'HH:mm:ss' }}, {{ a.actor }}</span><strong>{{ a.action }}</strong><span class="detail">{{ a.detail }}</span></li>
+          }
+        </ol>
+      </section>
+    }
+  }
+</aside>

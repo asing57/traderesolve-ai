@@ -172,7 +172,7 @@ class MockAgentProvider(AgentProvider):
         for ex in ctx.prior_outputs[AgentKey.SURVEILLANCE]["exceptions"]:
             t = trades[ex["trade_id"]]
             et = ex["exception_type"]
-            facts = [f"{e['field']}: ours {e['ours']}, theirs {e['theirs']} (source: {e['source']})" for e in ex["evidence"]]
+            facts = [f"{e['field']}: our record shows {e['ours']}; {e['source'].lower()} shows {e['theirs']}" for e in ex["evidence"]]
             facts.append(f"Trade value {_usd(t['notional_usd'])}, {t['market']} cut-off in {t['cutoff_offset_min']} minutes")
             tmpl = ROOT_CAUSES[et]
             if et == "Failed settlement":

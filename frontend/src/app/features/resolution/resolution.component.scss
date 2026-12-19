@@ -1,0 +1,52 @@
+@use '@angular/material' as mat;
+
+.reviewer { @include mat.form-field-density(-4); mat-form-field { width: 220px; } }
+
+.summary {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 1rem 2.5rem;
+  padding: 1rem 1.5rem; margin-bottom: 1rem;
+  > div { display: flex; align-items: baseline; gap: .5rem; }
+  .v { font-size: var(--fs-xl); font-weight: 600; font-stretch: 112%; }
+  .v.ok { color: var(--ok); }
+  .v.bad { color: var(--sev-critical); }
+  .l { color: var(--mist); font-size: var(--fs-sm); }
+  app-simulated-tag { margin-left: auto; }
+}
+
+.tabs {
+  padding: 1rem 1.25rem; border-bottom: 1px solid var(--line-soft); overflow-x: auto;
+  @include mat.button-toggle-overrides((
+    height: 38px, shape: 8px,
+    selected-state-background-color: var(--rail), selected-state-text-color: var(--ice),
+    text-color: var(--mist), divider-color: var(--line),
+  ));
+  mat-button-toggle-group { border-color: var(--line); font-size: var(--fs-sm); }
+  .count { margin-left: .35rem; color: var(--fog); font-size: var(--fs-xs); }
+}
+
+.table-wrap { overflow-x: auto; }
+.queue { min-width: 920px; }
+.queue td { vertical-align: top; padding-top: .85rem; padding-bottom: .85rem; }
+.id { color: var(--signal); text-decoration: none; white-space: nowrap; &:hover { text-decoration: underline; } }
+.block { display: block; margin-top: .15rem; }
+.comment { max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.action-text { max-width: 320px; }
+.act-col { white-space: nowrap; text-align: right; button + button { margin-left: .4rem; } }
+@media (max-width: 1400px) { .act-col button { display: block; width: 100%; } .act-col button + button { margin: .4rem 0 0; } }
+.reject { --mat-button-outlined-label-text-color: var(--sev-critical); }
+
+.lower { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1rem; margin-top: 1rem; align-items: start; }
+.lower .data-table { margin: .5rem 0 .5rem; }
+
+.timeline {
+  list-style: none; margin: .75rem 0 0; padding: 0 1.25rem 1rem; max-height: 460px; overflow-y: auto;
+  li { display: grid; grid-template-columns: 64px 1fr; gap: .75rem; padding: .55rem 0; border-bottom: 1px solid var(--line-soft); font-size: var(--fs-sm); }
+  li:last-child { border-bottom: 0; }
+  p { margin: .15rem 0 0; color: var(--mist); font-size: var(--fs-xs); }
+  .when { padding-top: 1px; }
+  .ref { margin-left: .4rem; color: var(--signal); font-size: var(--fs-xs); }
+  li[data-kind='Recommendation approved'] strong, li[data-kind='Recommendation resolved'] strong { color: var(--ok); }
+  li[data-kind='Recommendation rejected'] strong { color: var(--sev-critical); }
+}
+
+@media (max-width: 1100px) { .lower { grid-template-columns: 1fr; } }

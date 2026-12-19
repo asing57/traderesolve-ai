@@ -172,7 +172,9 @@ tbody tr:last-child td { border-bottom: 0; }
 tbody tr { transition: background-color .12s; }
 tbody tr:hover { background: rgba(76, 154, 255, .05); }
 .num { text-align: right; white-space: nowrap; }
-td.code { color: var(--signal); white-space: nowrap; }
+td.code { white-space: nowrap; }
+td.code a { color: var(--signal); text-decoration: none; }
+td.code a:hover { text-decoration: underline; }
 .sec { display: block; font-weight: 500; }
 .muted { color: var(--fog); font-size: var(--fs-xs); }
 .evidence { color: var(--mist); min-width: 220px; }

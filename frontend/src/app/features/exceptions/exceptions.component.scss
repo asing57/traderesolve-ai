@@ -1,0 +1,45 @@
+@use '@angular/material' as mat;
+
+mat-progress-bar { margin-bottom: 1rem; border-radius: 2px; }
+
+.notice {
+  display: flex; align-items: flex-start; gap: .8rem;
+  padding: 1rem 1.25rem; margin-bottom: 1rem;
+  > .material-symbols-outlined { font-size: 22px; margin-top: 1px; }
+  > div { flex: 1; min-width: 0; }
+  p { margin: .25rem 0 0; color: var(--mist); font-size: var(--fs-sm); }
+  &.ok { border-color: rgba(52, 199, 154, .35); > .material-symbols-outlined { color: var(--ok); } }
+  &.bad { border-color: rgba(255, 92, 108, .4); > .material-symbols-outlined { color: var(--sev-critical); } }
+}
+.issues { margin-top: .75rem; max-width: 720px; td, th { padding: .4rem .75rem; } }
+
+.filters {
+  @include mat.form-field-density(-4);
+  display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem;
+  padding: 1rem 1.25rem; border-bottom: 1px solid var(--line-soft);
+  mat-form-field { width: 190px; }
+  .search { width: 230px; }
+  .prefix { margin: 0 .25rem 0 .6rem; color: var(--fog); font-size: 18px; }
+  .count { margin-left: auto; }
+}
+
+.table-wrap { overflow-x: auto; }
+.blotter { min-width: 1180px; }
+.blotter td.mat-column-counterparty, .blotter td.mat-column-exception_type { white-space: nowrap; }
+.blotter {
+  --mat-table-header-headline-color: var(--fog);
+  --mat-table-row-item-outline-color: var(--line-soft);
+  --mat-table-row-item-label-text-color: var(--ice);
+  --mat-table-header-container-height: 44px;
+  --mat-table-row-item-container-height: 56px;
+  th { font-size: var(--fs-xs); font-weight: 500; background: var(--harbor); }
+  td { font-size: var(--fs-sm); }
+  th.num, td.num { text-align: right; }
+}
+tr.mat-mdc-row { cursor: pointer; transition: background-color .12s; }
+tr.mat-mdc-row:hover, tr.mat-mdc-row:focus-visible { background: rgba(76, 154, 255, .06); outline: none; }
+tr.mat-mdc-row.selected { background: rgba(76, 154, 255, .1); box-shadow: inset 3px 0 0 var(--signal); }
+.id { color: var(--signal); white-space: nowrap; }
+.sec { display: block; font-weight: 500; white-space: nowrap; }
+.score { margin-left: .35rem; }
+.no-data { padding: 2rem 1.25rem; color: var(--mist); text-align: center; }

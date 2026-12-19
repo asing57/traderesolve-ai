@@ -1,0 +1,148 @@
+<header class="page-head">
+  <div>
+    <h1>Agent workflow</h1>
+    <p>Five specialist agents investigate every open exception in turn. Each one passes its output to the next.</p>
+  </div>
+  <div class="actions">
+    <app-simulated-tag text="Simulated agents, deterministic outputs" />
+    <button mat-flat-button type="button" (click)="run()" [disabled]="running() || !data.openExceptions().length">
+      <span class="material-symbols-outlined" aria-hidden="true">{{ running() ? 'hourglass_top' : 'play_arrow' }}</span>
+      {{ running() ? 'Investigating…' : investigation() ? 'Run investigation again' : 'Run investigation' }}
+    </button>
+  </div>
+</header>
+
+@if (error()) {
+  <section class="panel notice" role="alert">
+    <span class="material-symbols-outlined" aria-hidden="true">error</span> {{ error() }}
+  </section>
+}
+
+@if (loading()) {
+  <section class="panel"><app-state kind="loading" message="Loading the latest investigation…" /></section>
+} @else {
+
+<!-- ============ Pipeline overview ============ -->
+<section class="panel pipeline" aria-label="Investigation pipeline progress">
+  <div class="node data done">
+    <span class="dot"><span class="material-symbols-outlined">dataset</span></span>
+    <span class="node-label">Trade data</span>
+    <span class="node-sub">{{ data.trades().length }} trades</span>
+  </div>
+  @for (a of agents; track a.key; let i = $index) {
+    <span class="link" [class.filled]="phases()[a.key] !== 'waiting'" aria-hidden="true"></span>
+    <div class="node" [class]="phases()[a.key]">
+      <span class="dot">
+        <span class="material-symbols-outlined">{{ phases()[a.key] === 'done' ? 'check' : a.icon }}</span>
+        @if (phases()[a.key] === 'running') { <svg class="ring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" [attr.stroke-dasharray]="113" [attr.stroke-dashoffset]="113 - 113 * progress()[a.key] / 100" /></svg> }
+      </span>
+      <span class="node-label">{{ a.name.replace(' Agent', '') }}</span>
+      <span class="node-sub">{{ phases()[a.key] === 'done' ? ((runs()[a.key]?.duration_ms ?? 0) / 1000 | number: '1.1-1') + ' s' : phases()[a.key] === 'running' ? 'Working…' : 'Waiting' }}</span>
+    </div>
+  }
+  <span class="link" [class.filled]="allDone()" aria-hidden="true"></span>
+  <div class="node report" [class.done]="allDone()">
+    <span class="dot"><span class="material-symbols-outlined">description</span></span>
+    <span class="node-label">Final report</span>
+    <span class="node-sub">{{ allDone() ? 'Ready' : 'Pending' }}</span>
+  </div>
+</section>
+
+<div class="meta muted" aria-live="polite">
+  @if (investigation(); as inv) {
+    Investigation #{{ inv.id }}, {{ inv.created_at | date: 'd MMM, HH:mm:ss' }}.
+    {{ doneCount() }} of 5 agents complete, simulated execution time {{ elapsedMs() / 1000 | number: '1.1-1' }} s.
+  } @else {
+    No investigation has been run on this batch. {{ data.openExceptions().length }} open exceptions are ready.
+  }
+</div>
+
+<!-- ============ Agent cards ============ -->
+<ol class="agents">
+  @for (a of agents; track a.key; let i = $index) {
+    @let phase = phases()[a.key];
+    @let r = runs()[a.key];
+    <li class="panel agent" [class]="phase">
+      <div class="agent-head">
+        <span class="step">{{ i + 1 }}</span>
+        <div class="title">
+          <h2>{{ a.name }}</h2>
+          <p>{{ a.role }}</p>
+        </div>
+        <span class="state" [class]="phase">
+          @switch (phase) { @case ('done') { Complete } @case ('running') { Running } @default { Waiting } }
+        </span>
+      </div>
+
+      <mat-progress-bar [mode]="'determinate'" [value]="progress()[a.key]" [class.done]="phase === 'done'" [attr.aria-label]="a.name + ' progress'" />
+
+      <div class="io">
+        <div><span class="k">Input</span>{{ phase === 'waiting' || !r ? 'Waiting for the previous agent' : r.input_summary }}</div>
+        <div><span class="k">Output</span>{{ phase === 'done' && r ? r.output_summary : '–' }}</div>
+        <div class="time"><span class="k">Execution time</span>{{ phase === 'done' && r ? (r.duration_ms | number) + ' ms (simulated)' : '–' }}</div>
+      </div>
+
+      @if (phase === 'done' && r) {
+        <button mat-button type="button" class="expand" (click)="toggle(a.key)" [attr.aria-expanded]="expanded() === a.key">
+          <span class="material-symbols-outlined" aria-hidden="true">{{ expanded() === a.key ? 'expand_less' : 'expand_more' }}</span>
+          {{ expanded() === a.key ? 'Hide output' : 'View output' }}
+        </button>
+
+        @if (expanded() === a.key) {
+          <div class="output">
+            <p class="sim-note"><span class="material-symbols-outlined" aria-hidden="true">science</span>{{ r.output['notice'] }}</p>
+            @switch (a.key) {
+              @case ('surveillance') {
+                <div class="chips">@for (e of entries(r.output['by_type']); track e[0]) { <span>{{ e[0] }} <b>{{ e[1] }}</b></span> }</div>
+                <table class="data-table">
+                  <thead><tr><th scope="col">Trade</th><th scope="col">Exception</th><th scope="col">Description</th></tr></thead>
+                  <tbody>@for (x of r.output['exceptions'].slice(0, 6); track x.trade_id) { <tr><td class="code">{{ x.trade_id }}</td><td>{{ x.exception_type }}</td><td>{{ x.description }}</td></tr> }</tbody>
+                </table>
+              }
+              @case ('root_cause') {
+                <h3>Leading hypotheses across the batch</h3>
+                <ul class="list">@for (t of r.output['themes'].slice(0, 6); track t.theme) { <li>{{ t.theme }} <span class="muted">({{ t.count }})</span></li> }</ul>
+                <p class="muted">Every hypothesis is marked unconfirmed. Confirmed facts come only from the trade data.</p>
+              }
+              @case ('risk') {
+                <div class="chips">@for (e of entries(r.output['by_priority']); track e[0]) { <span>{{ e[0] }} <b>{{ e[1] }}</b></span> }</div>
+                <p class="muted">{{ r.output['scoring_rules'] }}</p>
+                <table class="data-table">
+                  <thead><tr><th scope="col">Trade</th><th scope="col" class="num">Score</th><th scope="col">Priority</th><th scope="col">Escalation</th></tr></thead>
+                  <tbody>@for (x of r.output['assessments'].slice(0, 6); track x.trade_id) { <tr><td class="code">{{ x.trade_id }}</td><td class="num">{{ x.risk_score }}</td><td>{{ x.priority }}</td><td>{{ x.escalation }}</td></tr> }</tbody>
+                </table>
+              }
+              @case ('resolution') {
+                <div class="chips">@for (e of entries(r.output['by_team']); track e[0]) { <span>{{ e[0] }} <b>{{ e[1] }}</b></span> }</div>
+                <p class="policy">{{ r.output['policy'] }}</p>
+              }
+              @case ('executive') {
+                <p class="headline">{{ r.output['headline'] }}</p>
+                <p>{{ r.output['executive_summary'] }}</p>
+                <ul class="list">@for (act of r.output['recommended_actions']; track act) { <li>{{ act }}</li> }</ul>
+              }
+            }
+            <button mat-button type="button" (click)="showRaw.set(!showRaw())">{{ showRaw() ? 'Hide' : 'Show' }} raw output</button>
+            @if (showRaw()) { <pre>{{ r.output | json }}</pre> }
+          </div>
+        }
+      }
+    </li>
+  }
+</ol>
+
+@if (allDone() && investigation()) {
+  <section class="panel finale" aria-live="polite">
+    <span class="material-symbols-outlined" aria-hidden="true">task_alt</span>
+    <div>
+      <h2>Investigation complete</h2>
+      <p>{{ investigation()!.executive_output.headline }}. Every recommendation now waits for a person to approve or reject it.</p>
+    </div>
+    <div class="actions">
+      <a mat-flat-button routerLink="/resolution">Review recommendations</a>
+      <a mat-stroked-button routerLink="/investigation">Open findings</a>
+      <a mat-stroked-button routerLink="/reports">View report</a>
+    </div>
+  </section>
+}
+}

@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -39,6 +40,15 @@ def list_trades(
     if status:
         q = q.where(Trade.status == status)
     return list(db.scalars(q))
+
+
+@router.get("/sample.csv", response_class=FileResponse)
+def sample_csv():
+    """Download the synthetic demo file, to use as a template."""
+    path = Path(get_settings().sample_data_path)
+    if not path.exists():
+        raise HTTPException(404, "Demo file not found. Run scripts/generate_synthetic_trades.py")
+    return FileResponse(path, media_type="text/csv", filename="synthetic_trades.csv")
 
 
 @router.get("/{trade_id}", response_model=TradeDetail)
