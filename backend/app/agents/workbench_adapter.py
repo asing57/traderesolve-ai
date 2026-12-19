@@ -20,5 +20,5 @@ class WorkbenchAgentAdapter(AgentProvider):
     def run_agent(self, key: AgentKey, context: AgentContext) -> AgentResult:
         raise NotImplementedError(
             "Workbench integration is not implemented. It requires authorization and a confirmed, "
-            "supported integration method. Use AGENT_PROVIDER=mock."
+            "supported integration method. Use TR_AGENT_PROVIDER=mock."
         )
